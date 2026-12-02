@@ -44,6 +44,7 @@ class PlayMode:
         self.player2.power = Power.Power()
         self.player1.power.startTime = get_time()
         self.player1.power_display_until = 0.0
+        game_world.clear()
         game_world.add_object(self.background, 0)
         game_world.add_object(self.player1, 1)
         game_world.add_object(self.player2, 1)
