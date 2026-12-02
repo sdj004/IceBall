@@ -1,8 +1,12 @@
+import math
+import random
+
 from pico2d import *
 from transitions import Machine
 import frame_work
 import game_world
 import pico2d.pico2d as pico2d_core
+
 
 class Snow:
     def __init__(self, x, y):
@@ -39,6 +43,10 @@ class Snow:
             print("hit")
 
 class Player2:
+    MOVE_INTERVAL = 0.7
+    MOVE_X_RANGE = (701.0, 1099.0)
+    MOVE_Y_RANGE = (201.0, 399.0)
+
     def __init__(self, level=2):
         self.level = level
         self.run = load_image("run2.png")
@@ -47,6 +55,9 @@ class Player2:
         self.make = load_image("makeSnowBall2.png")
         self.x = 1000
         self.y = 200
+        self.move_timer = 0.0
+        self.move_target_x = self.x
+        self.move_target_y = self.y
         self.dirX = 0
         self.dirY = 0
         self.DirX = 'left'
@@ -127,6 +138,9 @@ class Player2:
         
         
     def update(self):
+        frame_time = frame_work.frame_time
+        self._update_movement_target(frame_time)
+
         for snow in self.Snow[:]:
             snow.update(self.Mx, self.My, self.x, self.y)
 
@@ -185,20 +199,52 @@ class Player2:
             game_world.remove_collision_pair(snow)
         self.Snow = [snow for snow in self.Snow if snow.exist]
 
+        self._update_movement(frame_time)
         direction_length = math.hypot(self.dirX, self.dirY)
         direction_x = self.dirX
         direction_y = self.dirY
         if direction_length > 1.0:
             direction_x /= direction_length
             direction_y /= direction_length
-        
-        frame_time = frame_work.frame_time
+
         next_x = self.x + direction_x * self.RUN_SPEED_PPS * frame_time
         next_y = self.y + direction_y * self.RUN_SPEED_PPS * frame_time
         if 700.0 < next_x < 1100.0:
             self.x = next_x
         if 200.0 < next_y < 400.0:
             self.y = next_y
+
+    def _update_movement_target(self, frame_time):
+        self.move_timer += frame_time
+        if self.move_timer >= self.MOVE_INTERVAL:
+            self.move_timer %= self.MOVE_INTERVAL
+            self.move_target_x = random.uniform(*self.MOVE_X_RANGE)
+            self.move_target_y = random.uniform(*self.MOVE_Y_RANGE)
+
+    def _update_movement(self, frame_time):
+        if self.state in ("HIT", "THROW"):
+            self.dirX = 0
+            self.dirY = 0
+            return
+
+        delta_x = self.move_target_x - self.x
+        delta_y = self.move_target_y - self.y
+        distance = math.hypot(delta_x, delta_y)
+        if distance <= self.RUN_SPEED_PPS * frame_time:
+            self.x = self.move_target_x
+            self.y = self.move_target_y
+            self.dirX = 0
+            self.dirY = 0
+            if self.state == "RUN":
+                self.start_idle()
+            return
+
+        self.dirX = delta_x / distance
+        self.dirY = delta_y / distance
+        self.DirX = "right" if self.dirX > 0 else "left"
+        self.DirY = "up" if self.dirY > 0 else "down"
+        if self.state == "IDLE":
+            self.start_run()
 
     def ProcessEvent(self, run_game, events, player):
 
