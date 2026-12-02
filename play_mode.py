@@ -1,6 +1,7 @@
 import frame_work
 import Player1
 import Player2
+import bot
 import Power
 import fightBack
 import game_world
@@ -19,6 +20,7 @@ from pico2d import (
 
 POWER_INTERVAL = 30.0
 POWER_DISPLAY_DURATION = 2.0
+BOT_LEVELS = {"easy": 1, "normal": 2, "hard": 3}
 
 class PlayMode:
     def __init__(self, mode="pvp", difficulty=None):
@@ -27,7 +29,16 @@ class PlayMode:
 
     def init(self):
         self.player1 = Player1.Player1()
-        self.player2 = Player2.Player2()
+        if self.mode == "bot":
+            level = BOT_LEVELS.get(self.difficulty)
+            if level is None:
+                raise ValueError(f"Unknown bot difficulty: {self.difficulty!r}")
+            self.player2 = bot.Player2(level)
+        elif self.mode == "pvp":
+            self.player2 = Player2.Player2()
+        else:
+            raise ValueError(f"Unknown game mode: {self.mode!r}")
+
         self.background = fightBack.Background()
         self.player1.power = Power.Power()
         self.player2.power = Power.Power()
