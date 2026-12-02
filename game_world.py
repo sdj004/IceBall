@@ -8,6 +8,7 @@ LAYER_COUNT = 3
 world = [[] for _ in range(LAYER_COUNT)]
 collision_pairs = {}
 check_collision_box = False
+SNOWBALL_VERTICAL_TOLERANCE = 15
 
 
 def add_object(obj, depth=OBJECT):
@@ -49,14 +50,14 @@ def clear():
     collision_pairs.clear()
 
 
-def collide(a, b):
+def collide(a, b, vertical_tolerance=0):
     left_a, bottom_a, right_a, top_a = a.get_bb()
     left_b, bottom_b, right_b, top_b = b.get_bb()
 
     if left_a > right_b : return False
     if right_a < left_b : return False
-    if top_a < bottom_b : return False
-    if bottom_a > top_b : return False
+    if top_a < bottom_b - vertical_tolerance : return False
+    if bottom_a > top_b + vertical_tolerance : return False
 
     return True
 
@@ -89,13 +90,18 @@ def _remove_inactive_collision_pairs():
 def handle_collisions():
     _remove_inactive_collision_pairs()
     for group, pairs in list(collision_pairs.items()):
+        vertical_tolerance = (
+            SNOWBALL_VERTICAL_TOLERANCE
+            if group in ("player1:snowball", "player2:snowball")
+            else 0
+        )
         for a in pairs[0][:]:
             for b in pairs[1][:]:
                 if getattr(a, "exist", True) is False:
                     continue
                 if getattr(b, "exist", True) is False:
                     continue
-                if collide(a, b):
+                if collide(a, b, vertical_tolerance):
                     a.handle_collision(group, b)
                     b.handle_collision(group, a)
     _remove_inactive_collision_pairs()

@@ -45,7 +45,7 @@ class Snow:
 class Player2:
     MOVE_INTERVAL = 0.7
     MOVE_X_RANGE = (701.0, 1099.0)
-    MOVE_Y_RANGE = (201.0, 399.0)
+    MOVE_Y_RANGE = (151.0, 399.0)
 
     def __init__(self, level=2, opponent=None):
         self.level = level
@@ -215,7 +215,7 @@ class Player2:
         next_y = self.y + direction_y * self.RUN_SPEED_PPS * frame_time
         if 700.0 < next_x < 1100.0:
             self.x = next_x
-        if 200.0 < next_y < 400.0:
+        if 150.0 < next_y < 400.0:
             self.y = next_y
 
     def _update_movement_target(self, frame_time):
@@ -404,6 +404,7 @@ class Player2:
             scale_y = 1.0
 
         left, bottom, right, top = bounds
+        bottom = max(bottom, 0)
         return (
             self.x + left * scale_x,
             self.y + bottom * scale_y,

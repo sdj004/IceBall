@@ -196,7 +196,7 @@ class Player2:
         next_y = self.y + direction_y * self.RUN_SPEED_PPS * frame_time
         if 700.0 < next_x < 1100.0:
             self.x = next_x
-        if 200.0 < next_y < 400.0:
+        if 150.0 < next_y < 400.0:
             self.y = next_y
 
     def ProcessEvent(self, run_game, events, player):
@@ -305,6 +305,7 @@ class Player2:
             scale_y = 1.0
 
         left, bottom, right, top = bounds
+        bottom = max(bottom, 0)
         return (
             self.x + left * scale_x,
             self.y + bottom * scale_y,
