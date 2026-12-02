@@ -12,6 +12,8 @@ class Snow:
     def __init__(self, x, y):
         self.x = x + 50
         self.y = y + 20
+        self.origin_x = x
+        self.origin_y = y
         self.xSize = 100
         self.ySize = 100
         self.exist = True
@@ -24,14 +26,14 @@ class Snow:
         elif self.exist and self.throwed : self.SnowBall.draw(self.x, self.y, self.xSize, self.ySize)
         if self.exist and self.throwed and game_world.check_collision_box : draw_rectangle(*self.get_bb())
 
-    def update(self, Mx, My, playerX, playerY):
+    def update(self, Mx, My):
         if self.throwed:
-            moveX = abs(Mx - playerX) / 30
-            moveY = (My - playerY) / 45
+            moveX = abs(Mx - self.origin_x) / 30
+            moveY = (My - self.origin_y) / 45
 
             self.x -= moveX
             self.y += moveY
-        if self.x > 1200: self.exist = False
+        if self.x < 0 or self.x > 1200: self.exist = False
 
     def get_bb(self):
         if not self.big : return self.x - 25, self.y - 25, self.x + 25, self.y + 25
@@ -43,9 +45,9 @@ class Snow:
             print("hit")
 
 class Player2:
-    MOVE_INTERVAL = 0.7
-    MOVE_X_RANGE = (701.0, 1099.0)
-    MOVE_Y_RANGE = (151.0, 399.0)
+    HIT_CHANCES = {1: 0.60, 2: 0.70, 3: 0.75}
+    MISS_AIM_OFFSET = 400.0
+    THROW_INTERVAL_MULTIPLIERS = {1: 2.0, 2: 4.0, 3: 1.0}
 
     def __init__(self, level=2, opponent=None):
         self.level = level
@@ -64,11 +66,15 @@ class Player2:
         self.DirX = 'left'
         self.DirY = 'up'
         self.frame = 0
+        self.invincible_since = 0.0
+        self.invincible_until = 0.0
         self.action = 0
         self.snowBall = False
         self.startMake = 0
         self.endMake = 0
         self.make_elapsed = 0.0
+        self.throw_elapsed = 0.0
+        self.make_cooldown_remaining = 0.0
         self.Mx = 0
         self.My = 0
         self.xSize = 300
@@ -89,6 +95,11 @@ class Player2:
         self.MAKE_FRAMES_PER_ACTION = 12
         self.make_frame_progress = 0.0
         self.run_frame_progress = 0.0
+        self.MOVE_INTERVAL = 1.5 * self.level
+        self.MOVE_X_RANGE = (701.0, 1099.0)
+        self.MOVE_Y_RANGE = (151.0, 399.0)
+        self.INVINCIBILITY_DURATION = 2.0
+        self.BLINK_INTERVAL = 0.1        
 
         self.machine = Machine(
             model=self,
@@ -109,9 +120,14 @@ class Player2:
                 auto_transitions=False,
         )
 
+    
+
     def draw(self):
         for i in range(len(self.Snow)):
             self.Snow[i].draw()
+
+        if self._is_blink_hidden():
+            return
 
         if self.state in "RUN":
             if self.DirX == "right" : self.run.clip_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, self.x, self.y, self.xSize - (self.y * 0.2), self.ySize - (self.y * 0.2))
@@ -137,8 +153,14 @@ class Player2:
             draw_circle(self.x, self.y, 150, 255, 0, 0, 127, True)
             if self.DirX == "right" : self.hit.clip_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, self.x, self.y, self.xSize - 20 - (self.y * 0.2), self.ySize - 20 - (self.y * 0.2))
             else : self.hit.clip_composite_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, 0, 'h', self.x, self.y, self.xSize - 20 - (self.y * 0.2), self.ySize - 20 - (self.y * 0.2))
-        
-        
+
+    def _is_blink_hidden(self):
+        now = get_time()
+        return (
+            now < self.invincible_until
+            and int((now - self.invincible_since) / self.BLINK_INTERVAL) % 2 == 1
+        )
+
     def update(self):
         frame_time = frame_work.frame_time
         self._update_bot_make(frame_time)
@@ -146,20 +168,22 @@ class Player2:
         self._update_movement_target(frame_time)
 
         for snow in self.Snow[:]:
-            snow.update(self.Mx, self.My, self.x, self.y)
+            snow.update(self.Mx, self.My)
 
         if self.state in "HIT":
-            if self.action == 5: 
-                self.frame = (self.frame + 1) % 3
-                if self.frame == 2 :
-                    self.frame = 0
-                    self.action = 0
-                    self.start_idle()
-            else : 
-                self.frame = (self.frame + 1) % 12
-                if self.frame == 11:
-                    self.action = (self.action + 1) % 6
-                    self.frame = 0
+            for _ in range(2):
+                if self.action == 5:
+                    self.frame += 1
+                    if self.frame >= 2:
+                        self.frame = 0
+                        self.action = 0
+                        self.start_idle()
+                        break
+                else:
+                    self.frame += 1
+                    if self.frame >= 11:
+                        self.action = (self.action + 1) % 6
+                        self.frame = 0
 
         if self.state in "RUN":
             frame_count = self.RUN_FRAMES_PER_STRIDE
@@ -182,6 +206,9 @@ class Player2:
             frame_index, self.MAKE_FRAMES_PER_ACTION
             )
 
+        if self.state == "THROW":
+            self.throw_elapsed += frame_time
+
         if self.state in "THROW":
 
             if self.action < 5 : 
@@ -194,6 +221,7 @@ class Player2:
                 if self.frame == 2 : 
                     self.action = (self.action + 1) % 6
                     self.frame = 0
+                    self._schedule_next_make()
                     self.start_idle()
 
             game_world.handle_collisions()
@@ -270,6 +298,12 @@ class Player2:
             return
 
         if not self.snowBall and self.state in ("IDLE", "RUN"):
+            self.make_cooldown_remaining = max(
+                0.0, self.make_cooldown_remaining - frame_time
+            )
+            if self.make_cooldown_remaining > 0.0:
+                return
+
             self.startMake = get_time()
             self.make_elapsed = 0.0
             self.make_frame_progress = 0.0
@@ -277,6 +311,12 @@ class Player2:
             self.frame = 0
             self._choose_movement_target()
             self.make_snowball()
+
+    def _schedule_next_make(self):
+        multiplier = self.THROW_INTERVAL_MULTIPLIERS[self.level]
+        base_interval = self.throw_elapsed + self.makeTime + 0.01
+        self.make_cooldown_remaining = (multiplier - 1.0) * base_interval
+        self.throw_elapsed = 0.0
 
     def _choose_movement_target(self):
         self.move_target_x = random.uniform(*self.MOVE_X_RANGE)
@@ -291,8 +331,13 @@ class Player2:
             return
 
         self.Mx = self.opponent.x
-        self.My = self.opponent.y
+        target_y = self.opponent.y + 50.0
+        self.My = self.y + (target_y - (self.y + 20.0)) * 1.5
+        if random.random() >= self.HIT_CHANCES[self.level]:
+            self.My += self.MISS_AIM_OFFSET
+
         snowball = self.Snow[-1]
+        self.throw_elapsed = 0.0
         self.start_throw()
         snowball.throwed = True
         game_world.add_collision_pair("player1:snowball", self.opponent, snowball)
@@ -416,7 +461,14 @@ class Player2:
         global game_framework
             
         if group == "player2:snowball":
+            now = get_time()
+            if now < self.invincible_until:
+                return
+            self.invincible_since = now
+            self.invincible_until = now + self.INVINCIBILITY_DURATION
             print("player 2: out")
+            if self.state == "THROW":
+                self._schedule_next_make()
             if self.state != "HIT" : 
                 self.start_hit()
                 self.action = 0

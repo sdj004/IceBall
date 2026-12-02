@@ -39,6 +39,9 @@ class Snow:
             print("hit")
 
 class Player2:
+    INVINCIBILITY_DURATION = 2.0
+    BLINK_INTERVAL = 0.1
+
     def __init__(self):
         self.run = load_image("run2.png")
         self.hit = load_image("hit2.png")
@@ -51,6 +54,8 @@ class Player2:
         self.DirX = 'left'
         self.DirY = 'up'
         self.frame = 0
+        self.invincible_since = 0.0
+        self.invincible_until = 0.0
         self.action = 0
         self.snowBall = False
         self.startMake = 0
@@ -99,6 +104,9 @@ class Player2:
         for i in range(len(self.Snow)):
             self.Snow[i].draw()
 
+        if self._is_blink_hidden():
+            return
+
         if self.state in "RUN":
             if self.DirX == "right" : self.run.clip_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, self.x, self.y, self.xSize - (self.y * 0.2), self.ySize - (self.y * 0.2))
             else : self.run.clip_composite_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, 0, 'h', self.x, self.y, self.xSize - (self.y * 0.2), self.ySize - (self.y * 0.2))
@@ -123,24 +131,34 @@ class Player2:
             draw_circle(self.x, self.y, 150, 255, 0, 0, 127, True)
             if self.DirX == "right" : self.hit.clip_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, self.x, self.y, self.xSize - 20 - (self.y * 0.2), self.ySize - 20 - (self.y * 0.2))
             else : self.hit.clip_composite_draw(self.frame * 720, (5 - self.action) * 720, 720, 720, 0, 'h', self.x, self.y, self.xSize - 20 - (self.y * 0.2), self.ySize - 20 - (self.y * 0.2))
-        
-        
+
+    def _is_blink_hidden(self):
+        now = get_time()
+        return (
+            now < self.invincible_until
+            and int(
+                (now - self.invincible_since + 1e-9) / self.BLINK_INTERVAL
+            ) % 2 == 1
+        )
+
     def update(self):
         for snow in self.Snow[:]:
             snow.update(self.Mx, self.My, self.x, self.y)
 
         if self.state in "HIT":
-            if self.action == 5: 
-                self.frame = (self.frame + 1) % 3
-                if self.frame == 2 :
-                    self.frame = 0
-                    self.action = 0
-                    self.start_idle()
-            else : 
-                self.frame = (self.frame + 1) % 12
-                if self.frame == 11:
-                    self.action = (self.action + 1) % 6
-                    self.frame = 0
+            for _ in range(2):
+                if self.action == 5:
+                    self.frame += 1
+                    if self.frame >= 2:
+                        self.frame = 0
+                        self.action = 0
+                        self.start_idle()
+                        break
+                else:
+                    self.frame += 1
+                    if self.frame >= 11:
+                        self.action = (self.action + 1) % 6
+                        self.frame = 0
 
         if self.state in "RUN":
             frame_count = self.RUN_FRAMES_PER_STRIDE
@@ -317,6 +335,11 @@ class Player2:
         global game_framework
             
         if group == "player2:snowball":
+            now = get_time()
+            if now < self.invincible_until:
+                return
+            self.invincible_since = now
+            self.invincible_until = now + self.INVINCIBILITY_DURATION
             print("player 2: out")
             if self.state != "HIT" : 
                 self.start_hit()
