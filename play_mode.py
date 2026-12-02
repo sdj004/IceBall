@@ -63,7 +63,8 @@ class PlayMode:
                 else : game_world.check_collision_box = False
 
         running = self.player1.ProcessEvent(True, events, self.player2)
-        running = self.player2.ProcessEvent(running, events, self.player1)
+        if self.mode == "pvp":
+            running = self.player2.ProcessEvent(running, events, self.player1)
         if not running:
             frame_work.quit()
 
