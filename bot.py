@@ -67,6 +67,7 @@ class Player2:
         self.snowBall = False
         self.startMake = 0
         self.endMake = 0
+        self.make_elapsed = 0.0
         self.Mx = 0
         self.My = 0
         self.xSize = 300
@@ -101,7 +102,7 @@ class Player2:
                 {'trigger': 'start_idle',
                  'source': ['HIT', 'RUN', 'THROW', "MAKE"], 'dest': 'IDLE'},
                 {'trigger' : 'make_snowball',
-                 'source' : ['IDLE', 'MAKE'], 'dest' : 'MAKE'}, 
+                 'source' : ['IDLE', 'MAKE', 'RUN'], 'dest' : 'MAKE'},
             ],
                 initial='IDLE',
                 auto_transitions=False,
@@ -139,6 +140,7 @@ class Player2:
         
     def update(self):
         frame_time = frame_work.frame_time
+        self._update_bot_make(frame_time)
         self._update_movement_target(frame_time)
 
         for snow in self.Snow[:]:
@@ -218,11 +220,15 @@ class Player2:
         self.move_timer += frame_time
         if self.move_timer >= self.MOVE_INTERVAL:
             self.move_timer %= self.MOVE_INTERVAL
-            self.move_target_x = random.uniform(*self.MOVE_X_RANGE)
-            self.move_target_y = random.uniform(*self.MOVE_Y_RANGE)
+            self._choose_movement_target()
 
     def _update_movement(self, frame_time):
         if self.state in ("HIT", "THROW"):
+            self.dirX = 0
+            self.dirY = 0
+            return
+
+        if self.state == "MAKE" and self.make_elapsed >= self.makeTime / 2:
             self.dirX = 0
             self.dirY = 0
             return
@@ -245,6 +251,34 @@ class Player2:
         self.DirY = "up" if self.dirY > 0 else "down"
         if self.state == "IDLE":
             self.start_run()
+
+    def _update_bot_make(self, frame_time):
+        if self.state == "MAKE":
+            self.make_elapsed += frame_time
+            if self.make_elapsed >= self.makeTime + 0.01:
+                self.endMake = get_time()
+                temp_snow = Snow(self.x, self.y)
+                if self.bigSnowball:
+                    temp_snow.big = True
+                self.snowBall = True
+                self.Snow.append(temp_snow)
+                self.start_idle()
+                self.frame = 0
+                self.action = 0
+            return
+
+        if not self.snowBall and self.state in ("IDLE", "RUN"):
+            self.startMake = get_time()
+            self.make_elapsed = 0.0
+            self.make_frame_progress = 0.0
+            self.action = 0
+            self.frame = 0
+            self._choose_movement_target()
+            self.make_snowball()
+
+    def _choose_movement_target(self):
+        self.move_target_x = random.uniform(*self.MOVE_X_RANGE)
+        self.move_target_y = random.uniform(*self.MOVE_Y_RANGE)
 
     def ProcessEvent(self, run_game, events, player):
 
