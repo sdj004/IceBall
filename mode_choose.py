@@ -69,9 +69,10 @@ class ModeChoose:
                 and (self.selected_mode == "pvp" or self.selected_difficulty is not None)
                 and self._contains(START_BUTTON_BOUNDS, x, y)
             ):
-                game = play_mode.PlayMode()
-                game.mode = self.selected_mode
-                game.difficulty = self.selected_difficulty
+                game = play_mode.PlayMode(
+                    mode=self.selected_mode,
+                    difficulty=self.selected_difficulty,
+                )
                 frame_work.change_mode(game)
                 return
 

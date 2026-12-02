@@ -21,6 +21,10 @@ POWER_INTERVAL = 30.0
 POWER_DISPLAY_DURATION = 2.0
 
 class PlayMode:
+    def __init__(self, mode="pvp", difficulty=None):
+        self.mode = mode
+        self.difficulty = difficulty
+
     def init(self):
         self.player1 = Player1.Player1()
         self.player2 = Player2.Player2()
