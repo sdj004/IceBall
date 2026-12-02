@@ -1,5 +1,5 @@
 import frame_work
-import play_mode
+import mode_choose
 from pico2d import (
     SDL_KEYDOWN,
     SDL_QUIT,
@@ -26,7 +26,7 @@ class HomeMode:
                     frame_work.quit()
                     return
                 if event.key == SDLK_RETURN:
-                    frame_work.change_mode(play_mode.PlayMode())
+                    frame_work.change_mode(mode_choose.ModeChoose())
                     return
 
     def update(self):
