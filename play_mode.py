@@ -33,7 +33,7 @@ class PlayMode:
             level = BOT_LEVELS.get(self.difficulty)
             if level is None:
                 raise ValueError(f"Unknown bot difficulty: {self.difficulty!r}")
-            self.player2 = bot.Player2(level)
+            self.player2 = bot.Player2(level, opponent=self.player1)
         elif self.mode == "pvp":
             self.player2 = Player2.Player2()
         else:

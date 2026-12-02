@@ -225,7 +225,7 @@ class Player2:
             self._choose_movement_target()
 
     def _update_movement(self, frame_time):
-        if self.state in ("HIT", "THROW"):
+        if self.state == "HIT":
             self.dirX = 0
             self.dirY = 0
             return
