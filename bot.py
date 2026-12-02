@@ -47,8 +47,9 @@ class Player2:
     MOVE_X_RANGE = (701.0, 1099.0)
     MOVE_Y_RANGE = (201.0, 399.0)
 
-    def __init__(self, level=2):
+    def __init__(self, level=2, opponent=None):
         self.level = level
+        self.opponent = opponent
         self.run = load_image("run2.png")
         self.hit = load_image("hit2.png")
         self.throw = load_image("throwSnowBall2.png")
@@ -141,6 +142,7 @@ class Player2:
     def update(self):
         frame_time = frame_work.frame_time
         self._update_bot_make(frame_time)
+        self._throw_snowball()
         self._update_movement_target(frame_time)
 
         for snow in self.Snow[:]:
@@ -279,6 +281,22 @@ class Player2:
     def _choose_movement_target(self):
         self.move_target_x = random.uniform(*self.MOVE_X_RANGE)
         self.move_target_y = random.uniform(*self.MOVE_Y_RANGE)
+
+    def _throw_snowball(self):
+        if (
+            not self.snowBall
+            or self.opponent is None
+            or self.state not in ("IDLE", "RUN")
+        ):
+            return
+
+        self.Mx = self.opponent.x
+        self.My = self.opponent.y
+        snowball = self.Snow[-1]
+        self.start_throw()
+        snowball.throwed = True
+        game_world.add_collision_pair("player1:snowball", self.opponent, snowball)
+        self.snowBall = False
 
     def ProcessEvent(self, run_game, events, player):
 
