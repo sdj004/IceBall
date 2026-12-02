@@ -39,7 +39,8 @@ class Snow:
             print("hit")
 
 class Player2:
-    def __init__(self):
+    def __init__(self, level=2):
+        self.level = level
         self.run = load_image("run2.png")
         self.hit = load_image("hit2.png")
         self.throw = load_image("throwSnowBall2.png")
