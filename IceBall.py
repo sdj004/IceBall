@@ -1,6 +1,7 @@
 from pico2d import close_canvas, open_canvas
 
 import frame_work
+import home_mode
 from Logo_mode import LogoMode
 
 
@@ -13,7 +14,10 @@ def main():
     try:
         frame_work.run(LogoMode())
     finally:
-        close_canvas()
+        try:
+            home_mode.stop_background_music()
+        finally:
+            close_canvas()
 
 
 if __name__ == "__main__":
