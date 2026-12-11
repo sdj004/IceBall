@@ -61,11 +61,11 @@ class Power:
             player.RUN_FRAMES_PER_STRIDE = 12
             player.RUN_FRAMES_PER_SECOND = player.RUN_SPEED_MPS / player.STRIDE_LENGTH_M * player.RUN_FRAMES_PER_STRIDE
         elif index == 6:
-            pass
+            player.snowball_speed_multiplier = 1.5
         elif index == 7:
-            pass
+            player.snowball_speed_multiplier = 0.5
         elif index == 8:
-            pass
+            player.throw_twice = True
 
     def draw(self, player, who):
         if who == 1 : self.Card.draw(300, 400, self.CardSize, self.CardSize)

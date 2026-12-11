@@ -16,6 +16,7 @@ class Snow:
         self.SnowBall = load_image("SnowBall.png")
         self.throwed = False
         self.big = False
+        self.speed_multiplier = 1.0
 
     def draw(self):
         if self.big and self.exist and self.throwed : self.SnowBall.draw(self.x, self.y, self.xSize * 2, self.ySize * 2)
@@ -24,8 +25,8 @@ class Snow:
 
     def update(self, Mx, My, playerX, playerY):
         if self.throwed:
-            moveX = abs(Mx - playerX) / 30
-            moveY = (800 - My - playerY) / 30
+            moveX = abs(Mx - playerX) / 30 * self.speed_multiplier
+            moveY = (800 - My - playerY) / 30 * self.speed_multiplier
         
             self.x += moveX
             self.y += moveY
@@ -70,6 +71,9 @@ class Player1:
         self.power = None
         self.Snow = []
         self.bigSnowball = False
+        self.snowball_speed_multiplier = 1.0
+        self.throw_twice = False
+        self.pending_second_throw = None
         self.PIXEL_PER_METER = (300.0 / 1.7)
         self.RUN_SPEED_KMPH = 10.0
         self.RUN_SPEED_MPM = (self.RUN_SPEED_KMPH * 1000.0 / 60.0)
@@ -143,6 +147,8 @@ class Player1:
         )
 
     def update(self):
+        self._update_second_throw()
+
         for snow in self.Snow[:]:
             snow.update(self.Mx, self.My, self.x, self.y)
 
@@ -218,6 +224,47 @@ class Player1:
         if 150.0 < next_y < 400.0:
             self.y = next_y
 
+    def _launch_snowball(
+        self, snowball, target, aim_x, aim_y, schedule_second=True,
+        speed_multiplier=None, is_big=None,
+    ):
+        self.Mx = aim_x
+        self.My = aim_y
+        if speed_multiplier is None:
+            speed_multiplier = self.snowball_speed_multiplier
+        if is_big is None:
+            is_big = snowball.big
+
+        snowball.speed_multiplier = speed_multiplier
+        snowball.big = is_big
+        snowball.throwed = True
+        snowball.exist = True
+        game_world.add_collision_pair("player2:snowball", target, snowball)
+
+        if schedule_second and self.throw_twice:
+            self.pending_second_throw = (
+                get_time() + 0.3, target, aim_x, aim_y,
+                speed_multiplier, is_big,
+            )
+
+    def _update_second_throw(self):
+        if self.pending_second_throw is None:
+            return
+
+        due_at, target, aim_x, aim_y, speed_multiplier, is_big = (
+            self.pending_second_throw
+        )
+        if get_time() < due_at:
+            return
+
+        self.pending_second_throw = None
+        snowball = Snow(self.x, self.y)
+        self.Snow.append(snowball)
+        self._launch_snowball(
+            snowball, target, aim_x, aim_y, schedule_second=False,
+            speed_multiplier=speed_multiplier, is_big=is_big,
+        )
+
     def ProcessEvent(self, run_game, events, player2):
         global mouseclick
         for event in events:
@@ -231,11 +278,11 @@ class Player1:
                         self.Mx = event.x
                         self.My = event.y
                         self.start_throw()
-                        self.Snow[len(self.Snow) - 1].throwed = True
-                        self.Snow[len(self.Snow) - 1].exist = True
+                        self._launch_snowball(
+                            self.Snow[-1], player2, self.Mx, self.My
+                        )
                         print(f"{mouseclick} : mouse click")
                         mouseclick += 1
-                        game_world.add_collision_pair("player2:snowball", player2, self.Snow[len(self.Snow)-1])
                         self.snowBall = False
                         
 
